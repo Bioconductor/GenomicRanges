@@ -101,6 +101,29 @@ test_setdiff <- function()
     checkIdentical(suppressWarnings(setdiff(gr1, gr2)), expect)
 }
 
+test_intersect_setdiff_negative_coordinates <- function()
+{
+    ## https://github.com/Bioconductor/GenomicRanges/issues/87
+    ## intersect()/setdiff() used to silently discard ranges located at
+    ## negative coordinates, because they call gaps() without a 'start'
+    ## argument, which defaults to 1L.
+    a <- GRanges("chr1", IRanges(start=-5, end=5))
+    b <- GRanges("chr1", IRanges(start=-10, end=10))
+
+    expect_intersect <- GRanges("chr1", IRanges(start=-5, end=5))
+    checkIdentical(intersect(a, b), expect_intersect)
+
+    expect_setdiff <- GRanges("chr1",
+                               IRanges(start=c(-10, 6), end=c(-6, 10)))
+    checkIdentical(setdiff(b, a), expect_setdiff)
+
+    ## Non-negative inputs must behave exactly as before.
+    a2 <- GRanges("chr1", IRanges(start=1, end=10))
+    b2 <- GRanges("chr1", IRanges(start=5, end=15))
+    checkIdentical(intersect(a2, b2), GRanges("chr1", IRanges(5, 10)))
+    checkIdentical(setdiff(a2, b2), GRanges("chr1", IRanges(1, 4)))
+}
+
 test_punion <- function()
 {
     gr <- make_test_GRanges()
