@@ -1,3 +1,16 @@
+CHANGES IN VERSION 1.67.0
+-------------------------
+
+BUG FIXES
+
+    o Fix intersect() and setdiff() on GenomicRanges objects silently
+      discarding ranges located at negative coordinates. Both are
+      implemented in terms of gaps(), which defaults to a 'start' of
+      1L; that default was never overridden, even though the
+      corresponding 'end' already gets adjusted per-sequence when
+      needed. See #87.
+
+
 CHANGES IN VERSION 1.66.0
 -------------------------
 

@@ -57,6 +57,24 @@
     ans
 }
 
+### Returns a named integer vector (one value per level in 'seqlevels(x)')
+### suitable to use as the 'start' argument of gaps() on 'x', so that
+### set operations based on gaps() (intersect(), setdiff()) don't discard
+### ranges located at negative coordinates. Defaults to 1L (the normal
+### gaps() default) for sequences where nothing below position 1 is
+### observed in 'x', to preserve existing behavior in the common case.
+### See https://github.com/Bioconductor/GenomicRanges/issues/87
+.gaps_start_per_sequence <- function(x)
+{
+    seqlevels <- seqlevels(x)
+    ans <- setNames(rep(1L, length(seqlevels)), seqlevels)
+    first_pos <- .first_genomic_pos_per_sequence(x)
+    ok <- !is.na(first_pos)
+    ans[names(first_pos)[ok]] <-
+        pmin(ans[names(first_pos)[ok]], first_pos[ok])
+    ans
+}
+
 
 ### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ### union(), intersect(), setdiff()
@@ -110,7 +128,8 @@ setMethod("intersect", c("GenomicRanges", "GenomicRanges"),
         ## the max end value found on that sequence in 'x' or 'y'.
         seqlengths[is.na(seqlengths)] <-
             .last_genomic_pos_per_sequence(c(x, y))[is.na(seqlengths)]
-        setdiff(x, gaps(y, end=seqlengths))
+        startlengths <- .gaps_start_per_sequence(c(x, y))
+        setdiff(x, gaps(y, start=startlengths, end=seqlengths))
     }
 )
 
@@ -146,7 +165,9 @@ setMethod("setdiff", c("GenomicRanges", "GenomicRanges"),
         ## the max end value found on that sequence in 'x' or 'y'.
         seqlengths[is.na(seqlengths)] <-
             .last_genomic_pos_per_sequence(c(x, y))[is.na(seqlengths)]
-        gaps(union(gaps(x, end=seqlengths), y), end=seqlengths)
+        startlengths <- .gaps_start_per_sequence(c(x, y))
+        gaps(union(gaps(x, start=startlengths, end=seqlengths), y),
+             start=startlengths, end=seqlengths)
     }
 )
 
